@@ -4,13 +4,19 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the checked main commit using its package version
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}-${{ inputs.publish || false }}
+  cancel-in-progress: ${{ !inputs.publish }}
 
 jobs:
   check:
@@ -47,3 +53,66 @@ jobs:
             sudo apt-get install -y poppler-utils
           fi
           node --import tsx --test scripts/test-pdf-pagination.ts
+
+  release-zip:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.archive.outputs.version }}
+      digest: ${{ steps.archive.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install checksum-pinned Gitleaks
+        run: bash scripts/release/install-scanner.sh
+      - name: Test release rejection rules
+        run: python3 -B scripts/release/test_zip.py
+      - name: Build and inspect release ZIP
+        id: archive
+        run: |
+          set -euo pipefail
+          version=$(node -p 'require("./package.json").version')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+          node -e 'const l=require("./package-lock.json"), v=process.argv[1]; if(l.version !== v || l.packages[""].version !== v) process.exit(1)' "$version"
+          name="rcm-agents-$version"
+          mkdir release
+          git archive --format=zip --prefix="$name/" -o "release/$name.zip" "$GITHUB_SHA"
+          python3 scripts/release/check_zip.py "release/$name.zip"
+          cd release
+          sha256sum "$name.zip" > "$name.zip.sha256"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "digest=$(cut -d' ' -f1 "$name.zip.sha256")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        with:
+          name: checked-release
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    needs: [check, release-zip]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: checked-release
+      - name: Verify artifact and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.release-zip.outputs.version }}
+          DIGEST: ${{ needs.release-zip.outputs.digest }}
+        run: |
+          set -euo pipefail
+          file="rcm-agents-$VERSION.zip"
+          echo "$DIGEST  $file" | sha256sum --check --status
+          echo "$DIGEST  $file" | cmp - "$file.sha256"
+          tag="v$VERSION"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          flags=()
+          if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$tag" "$file" "$file.sha256" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${flags[@]}"

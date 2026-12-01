@@ -146,3 +146,11 @@ The `.gitignore` excludes the runtime case log and knowledge base by default.
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+### Checking and publishing a release
+
+CI packages the tested commit with `git archive` and inspects the ZIP on every pull request and push to main. To check a downloaded ZIP locally, install Gitleaks 8.30.1 and run `python3 scripts/release/check_zip.py /path/to/release.zip` from a trusted checkout.
+
+Only paths reviewed in `scripts/release/files.json` may ship. The checker pins the exact bytes of the public `.env.example` template, sample records, runtime directory placeholders and bundled image. Local environment files, runtime records, unreviewed files and detected credentials fail the check. Review new paths and changes to pinned samples individually before updating the manifest.
+
+To publish a new package version, update the package and lockfile versions on main, then run `gh workflow run ci.yml --ref main -f publish=true`. The publisher requires passing application tests and ZIP checks, verifies the downloaded artifact against the scanner job’s SHA-256, and creates a fresh tag. Existing tags are protected from replacement by this workflow.
