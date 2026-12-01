@@ -100,7 +100,7 @@ Open http://127.0.0.1:3001 and select **Denials & Appeals**. Under **Cases — d
 
 If port 3001 is already in use, copy `.env.example` to `.env`, set `PORT=43001`, run `npm run server` again, and open http://127.0.0.1:43001. Use the same port for API examples.
 
-To ask an agent a question, create `.env` from `.env.example` if needed, set your own `ANTHROPIC_API_KEY`, and restart the server. Agent requests use your account's API credits. For development, run `npm run server` and `npm run dev` in separate terminals and open http://localhost:5173.
+To ask an agent a question, create `.env` from `.env.example` if needed, set your own `ANTHROPIC_API_KEY`, and restart the server. Agent requests use your account's API credits. For development, run `npm run server` and `npm run dev` in separate terminals. Open the local URL printed by Vite (usually http://localhost:5173). If Vite selects another port, set `DASHBOARD_ORIGIN` in `.env` to that exact origin, such as `http://localhost:5174`, and restart the backend so dashboard writes and realtime updates work.
 
 Ask an agent directly over HTTP:
 
