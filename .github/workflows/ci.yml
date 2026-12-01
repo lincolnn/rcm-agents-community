@@ -39,3 +39,11 @@ jobs:
 
       - name: Draft approval smoke test
         run: node --import tsx scripts/test-action-approval-flow.ts
+
+      - name: Verify rendered PDF pagination with Poppler
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y poppler-utils
+          fi
+          node --import tsx --test scripts/test-pdf-pagination.ts

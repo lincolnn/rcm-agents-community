@@ -393,23 +393,19 @@ function decoratePage(
   const top = MARGIN - 36;
   const bottom = PAGE_H - MARGIN + 18;
   doc.save().font("Helvetica").fontSize(8).fillColor("#888");
+  // A width alone lets PDFKit flow footer text past the body margin onto
+  // another page. Bound each label to one line on this buffered page.
+  const labelOptions = { height: doc.currentLineHeight(true), ellipsis: true };
   if (opts.page_header) {
-    doc.text(opts.page_header, BODY_X, top, {
-      width: BODY_W,
-      align: "right",
-    });
+    doc.text(opts.page_header, BODY_X, top, { ...labelOptions, width: BODY_W, align: "right" });
   }
-  const footerLeft = opts.page_footer ?? "";
-  const pageLabel = `Page ${pageNum}`;
-  doc.text(footerLeft, BODY_X, bottom, {
-    width: BODY_W / 2,
-    align: "left",
-    lineBreak: false,
-  });
-  doc.text(pageLabel, BODY_X + BODY_W / 2, bottom, {
+  if (opts.page_footer) {
+    doc.text(opts.page_footer, BODY_X, bottom, { ...labelOptions, width: BODY_W / 2 });
+  }
+  doc.text(`Page ${pageNum}`, BODY_X + BODY_W / 2, bottom, {
+    ...labelOptions,
     width: BODY_W / 2,
     align: "right",
-    lineBreak: false,
   });
   doc.restore();
 }
