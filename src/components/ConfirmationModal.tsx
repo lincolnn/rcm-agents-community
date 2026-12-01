@@ -210,10 +210,10 @@ export default function ConfirmationModal({
               <Copy size={12} />
               Copy
             </button>
-            <button className="flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] text-ink-2 hover:text-ink border border-line-soft bg-white hover:bg-cream-50 rounded-full transition-colors cursor-pointer">
+            <a href={`/api/cfo/actions/${encodeURIComponent(action.action_id)}/preview.pdf`} download className="flex items-center gap-1.5 px-3 py-1.5 text-[11.5px] text-ink-2 hover:text-ink border border-line-soft bg-white hover:bg-cream-50 rounded-full transition-colors cursor-pointer">
               <FileDown size={12} />
               Download PDF
-            </button>
+            </a>
           </div>
         </div>
 

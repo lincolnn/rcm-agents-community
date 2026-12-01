@@ -14,7 +14,7 @@
     "preview": "vite preview",
     "setup-gmail": "tsx server/shared/gmail/setup.ts",
     "seed": "tsx scripts/seed-denial-cases.ts",
-    "test": "tsx --test \"server/**/*.test.ts\"",
+    "test": "node --import ./scripts/test-memory.mjs --import tsx --test \"server/**/*.test.ts\"",
     "eval": "tsx scripts/run-evals.ts"
   },
   "dependencies": {

@@ -1,23 +1,27 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  server: {
-    fs: {
-      deny: ['.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/server/**', '**/scripts/**'],
-    },
-    proxy: {
-      '/socket.io': {
-        target: 'http://127.0.0.1:3001',
-        changeOrigin: true,
-        ws: true,
+export default defineConfig(({ mode }) => {
+  const port = process.env.PORT || loadEnv(mode, process.cwd(), 'PORT').PORT || '3001'
+  const target = `http://127.0.0.1:${Number(port)}`
+  return {
+    plugins: [react(), tailwindcss()],
+    server: {
+      fs: {
+        deny: ['.env', '.env.*', '*.{crt,pem,key}', '**/.git/**', '**/server/**', '**/scripts/**'],
       },
-      '/api': {
-        target: 'http://127.0.0.1:3001',
-        changeOrigin: true,
+      proxy: {
+        '/socket.io': {
+          target,
+          changeOrigin: true,
+          ws: true,
+        },
+        '/api': {
+          target,
+          changeOrigin: true,
+        },
       },
     },
-  },
+  }
 })

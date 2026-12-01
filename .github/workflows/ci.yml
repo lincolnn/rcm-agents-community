@@ -36,3 +36,6 @@ jobs:
       # (npm run eval) hits the live API and is intentionally not run here.
       - name: Test
         run: npm test
+
+      - name: Draft approval smoke test
+        run: node --import tsx scripts/test-action-approval-flow.ts

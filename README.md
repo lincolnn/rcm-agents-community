@@ -87,7 +87,7 @@ Claude via the Anthropic API with prompt caching enabled.
 
 Open `public/denial-demo.html` directly in a browser to review a fictional denial offline.
 
-For the full dashboard, install Node.js 24 and run these commands from the extracted source folder:
+For the full dashboard, install Node.js 24 and run these commands from the cloned or extracted project folder:
 
 ```sh
 npm ci
@@ -96,7 +96,11 @@ npm run seed
 npm run server
 ```
 
-Open http://127.0.0.1:3001 to explore the sample cases. To ask an agent a question, copy `.env.example` to `.env`, set your own `ANTHROPIC_API_KEY`, and restart the server. Agent requests use your account's API credits. For development, run `npm run server` and `npm run dev` in separate terminals and open http://localhost:5173.
+Open http://127.0.0.1:3001 and select **Denials & Appeals**. Under **Cases — denial timeline**, open **DEMO-DEN-01** to review its events.
+
+If port 3001 is already in use, copy `.env.example` to `.env`, set `PORT=43001`, run `npm run server` again, and open http://127.0.0.1:43001. Use the same port for API examples.
+
+To ask an agent a question, create `.env` from `.env.example` if needed, set your own `ANTHROPIC_API_KEY`, and restart the server. Agent requests use your account's API credits. For development, run `npm run server` and `npm run dev` in separate terminals and open http://localhost:5173.
 
 Ask an agent directly over HTTP:
 
@@ -119,8 +123,7 @@ against the Anthropic bill). See `server/eval/README.md`.
 
 ## Configuration
 
-All config is environment variables — see `.env.example`. The only required
-one is `ANTHROPIC_API_KEY`. Optional integrations (Gmail for the send_email
+The demo, sample cases, and dashboard work without credentials. Agent requests require `ANTHROPIC_API_KEY`. See `.env.example` for configuration. Optional integrations (Gmail for the send_email
 draft, Slack for appeals-packet delivery) degrade to no-ops when unset.
 
 For deployment, build the dashboard with `npm run build` and run the backend

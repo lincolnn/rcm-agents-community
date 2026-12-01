@@ -85,7 +85,11 @@ export interface MessagesClient {
 let _client: Anthropic | null = null;
 function getClient(): MessagesClient {
   if (!_client) {
-    _client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+    const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
+    if (!apiKey || apiKey === "sk-ant-...") {
+      throw new Error("To run an agent, set ANTHROPIC_API_KEY in .env and restart the server.");
+    }
+    _client = new Anthropic({ apiKey });
   }
   return _client;
 }
@@ -116,7 +120,7 @@ export async function runAgentLoop(
   spec: AgentSpec,
   question: string,
   opts: AskOptions,
-  client: MessagesClient = getClient()
+  client?: MessagesClient
 ): Promise<AskResult> {
   const AGENT_ID = spec.agent_id;
   const startedAt = Date.now();
@@ -193,9 +197,10 @@ export async function runAgentLoop(
     });
 
   try {
+    const messages = (client ?? getClient()).messages;
     while (true) {
       turnsInLoop++;
-      const response = await client.messages.create({
+      const response = await messages.create({
         model: AGENT_MODEL,
         max_tokens: MAX_OUTPUT_TOKENS,
         system,

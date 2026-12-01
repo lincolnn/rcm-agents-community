@@ -26,7 +26,7 @@ import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const ENTRIES_DIR = join(__dirname, "entries");
+const ENTRIES_DIR = process.env.RCM_MEMORY_DIR || join(__dirname, "entries");
 
 // Path to Jennie's pre-existing per-agent memory. Used only for the
 // one-time migration; reads do not fall back here.

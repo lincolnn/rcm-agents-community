@@ -183,7 +183,7 @@ export async function dispatchAction(
   requestConfirmation(action, io).then(async (approved) => {
     if (approved) {
       try {
-        let result: unknown = { success: true };
+        let result: Record<string, unknown> = { success: true };
 
         // Execute workflow runners for workflow types
         if (actionType === "run_denial_appeal_workflow") {
@@ -197,7 +197,10 @@ export async function dispatchAction(
         action.status = "completed";
         action.execution_result = result;
         logEvent(actionId, "completed", { result });
-        io.emit("action:completed", { action_id: actionId, result });
+        io.emit("action:completed", {
+          action_id: actionId,
+          result: { ...result, action_type: actionType, summary: reason, status: action.status },
+        });
       } catch (err) {
         action.status = "failed";
         action.error = String(err);

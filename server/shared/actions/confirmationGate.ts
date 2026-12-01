@@ -137,21 +137,6 @@ export function approveAction(
   logEvent(actionId, "approved");
   emitAction("approved", { action_id: actionId });
 
-  // All action handlers in this codebase do their work at PROPOSAL
-  // time (handler returns content into the preview). There's no
-  // separate post-approval execution step. So once approved, the
-  // action is effectively complete — we just need to tell the UI.
-  // Emit action:completed so the frontend moves the card from
-  // "pending" → "completed".
-  const completed = {
-    action_id: actionId,
-    result: {
-      action_type: action.action_type,
-      summary: action.summary,
-      status: "completed",
-    },
-  };
-
   // Critical actions: 10-second delay before completion
   if (action.risk_level === "critical") {
     let countdown = 10;
@@ -174,9 +159,6 @@ export function approveAction(
           waitingCallers.delete(actionId);
         }
 
-        // Tell the UI the action is done.
-        io.emit("action:completed", completed);
-        logEvent(actionId, "completed");
       }
     }, 1000);
 
@@ -196,10 +178,6 @@ export function approveAction(
     waiter.resolve(true);
     waitingCallers.delete(actionId);
   }
-
-  // Tell the UI the action is done.
-  io.emit("action:completed", completed);
-  logEvent(actionId, "completed");
 
   return { success: true };
 }

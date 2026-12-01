@@ -1,4 +1,4 @@
-import dotenv from "dotenv";
+import "./env.ts";
 import { fileURLToPath } from "url";
 import { dirname, resolve, join } from "path";
 import { existsSync, readFileSync } from "fs";
@@ -8,8 +8,6 @@ import { delegationToken } from "./shared/delegation/token.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-process.umask(0o077);
-dotenv.config({ path: resolve(__dirname, "..", ".env") });
 import express from "express";
 import type { Request, Response, NextFunction } from "express";
 import cors from "cors";
@@ -22,7 +20,7 @@ import denialsAppealsRoutes, { initDenialsAppeals } from "./routes/denials-appea
 import revenueIntelligenceRoutes, {
   initRevenueIntelligence,
 } from "./routes/revenue-intelligence.ts";
-import { approveAction, rejectAction, getPendingActions } from "./shared/actions/confirmationGate.ts";
+import { approveAction, rejectAction, getPendingActions, getActionById } from "./shared/actions/confirmationGate.ts";
 import telemetryRoutes from "./routes/telemetry.ts";
 import canonRoutes from "./routes/canon.ts";
 import skillsRoutes from "./routes/skills.ts";
@@ -162,6 +160,13 @@ app.use("/api/skills", skillsRoutes);
 // Founder review endpoints used by the dashboard. The transport guard above
 // authenticates every read and decision before it reaches the action store.
 app.get("/api/cfo/actions/pending", (_req, res) => res.json({ actions: getPendingActions() }));
+app.get("/api/cfo/actions/:id/preview.pdf", async (req, res) => {
+  const action = getActionById(req.params.id);
+  if (!action) return res.sendStatus(404);
+  const { renderMarkdownToPdf } = await import("./shared/pdf/render.ts");
+  const pdf = await renderMarkdownToPdf(action.preview.content, { page_header: action.action_type });
+  res.attachment(action.action_id + ".pdf").send(pdf);
+});
 app.post("/api/cfo/action/approve", (req, res) => {
   const { action_id, confirmation_phrase } = req.body ?? {};
   const result = approveAction(action_id, confirmation_phrase, io);
@@ -225,6 +230,12 @@ app.use((err: { status?: number }, _req: Request, res: Response, next: NextFunct
   if (res.headersSent) return next(err);
   const status = err.status && err.status >= 400 && err.status < 500 ? err.status : 500;
   res.status(status).json({ error: status === 500 ? "Internal server error" : "Request rejected" });
+});
+
+httpServer.on("error", (error: NodeJS.ErrnoException) => {
+  if (error.code !== "EADDRINUSE") throw error;
+  console.error(`Port ${PORT} is in use. Set PORT to an available port in .env and restart the server.`);
+  process.exit(1);
 });
 
 httpServer.listen(Number(PORT), LISTEN_HOST, () => {
