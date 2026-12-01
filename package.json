@@ -1,7 +1,7 @@
 {
   "name": "rcm-agents",
   "private": true,
-  "version": "0.1.0-rc.4",
+  "version": "0.1.0-rc.5",
   "type": "module",
   "license": "MIT",
   "description": "Open-source revenue-cycle AI agents: prior authorization, denials & appeals, and a medical-biller orchestrator. Drafts-only, human-in-the-loop, with an evaluation harness.",
